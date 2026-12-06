@@ -27,7 +27,7 @@ impl Default for Preferences {
             manual_target: None,
             xml_path: None,
             profile: "dynamic".to_string(),
-            level_match: true,
+            level_match: false,
             surround_amount: 1.0,
             dialog_amount: 1.0,
         }
@@ -59,25 +59,25 @@ impl Preferences {
     }
 
     fn from_json(text: &str) -> Result<Self> {
-        let data: Value = serde_json::from_str(text).context("设置文件不是有效 JSON")?;
+        let data: Value = serde_json::from_str(text).context("Settings file is not valid JSON")?;
         if !data.is_object() {
-            bail!("设置文件应为 JSON 对象");
+            bail!("Settings file must be a JSON object");
         }
         match data.get("version") {
             None => {}
             Some(value) if value.as_u64() == Some(1) => {}
-            _ => bail!("不支持的设置文件版本"),
+            _ => bail!("Unsupported settings file version"),
         }
         let theme = match data.get("theme") {
             Some(Value::String(value)) => ThemePreference::parse(value)
-                .ok_or_else(|| anyhow::anyhow!("未知外观选项: {value}"))?,
+                .ok_or_else(|| anyhow::anyhow!("Unknown theme preference: {value}"))?,
             None => ThemePreference::System,
-            _ => bail!("外观选项应为字符串"),
+            _ => bail!("Theme preference must be a string"),
         };
         let auto_target = match data.get("auto_target") {
             Some(Value::Bool(value)) => *value,
             None => true,
-            _ => bail!("自动选择设备选项应为布尔值"),
+            _ => bail!("auto_target must be a boolean"),
         };
         let optional_string = |key: &str| -> Result<Option<String>> {
             match data.get(key) {
@@ -86,14 +86,14 @@ impl Preferences {
                 Some(Value::String(value)) if !value.chars().any(char::is_control) => {
                     Ok(Some(value.clone()))
                 }
-                _ => bail!("{key} 应为不含控制字符的路径或名称"),
+                _ => bail!("{key} must be a path or name without control characters"),
             }
         };
         let profile = optional_string("profile")?.unwrap_or_else(|| "dynamic".to_string());
         let level_match = match data.get("level_match") {
             Some(Value::Bool(value)) => *value,
-            None => true,
-            _ => bail!("电平匹配选项应为布尔值"),
+            None => false,
+            _ => bail!("level_match must be a boolean"),
         };
         let parse_slider = |key: &str| -> Result<f32> {
             match data.get(key) {
@@ -101,14 +101,14 @@ impl Preferences {
                 Some(Value::Number(num)) => {
                     let v = num
                         .as_f64()
-                        .ok_or_else(|| anyhow::anyhow!("{key} 数值超出范围"))?
+                        .ok_or_else(|| anyhow::anyhow!("{key} value is out of range"))?
                         as f32;
                     if !v.is_finite() || !(0.0..=2.0).contains(&v) {
-                        bail!("{key} 应在 0.0 到 2.0 之间");
+                        bail!("{key} must be between 0.0 and 2.0");
                     }
                     Ok((v * 100.0).round() / 100.0)
                 }
-                _ => bail!("{key} 应为 0.0 到 2.0 之间的数字"),
+                _ => bail!("{key} must be a number between 0.0 and 2.0"),
             }
         };
         Ok(Self {
@@ -125,11 +125,12 @@ impl Preferences {
 
     fn load_from(path: &Path) -> Result<Self> {
         match fs::read_to_string(path) {
-            Ok(text) => {
-                Self::from_json(&text).with_context(|| format!("无法读取设置 {}", path.display()))
-            }
+            Ok(text) => Self::from_json(&text)
+                .with_context(|| format!("Failed to read settings {}", path.display())),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Self::default()),
-            Err(error) => Err(error).with_context(|| format!("无法读取设置 {}", path.display())),
+            Err(error) => {
+                Err(error).with_context(|| format!("Failed to read settings {}", path.display()))
+            }
         }
     }
 
@@ -138,7 +139,7 @@ impl Preferences {
             .parent()
             .filter(|value| !value.as_os_str().is_empty())
             .unwrap_or_else(|| Path::new("."));
-        fs::create_dir_all(parent).context("无法创建设置目录")?;
+        fs::create_dir_all(parent).context("Failed to create settings directory")?;
         let data = json!({
             "version": 1,
             "theme": self.theme.as_str(),
@@ -174,7 +175,7 @@ impl Preferences {
         if result.is_err() {
             let _ = fs::remove_file(&temp);
         }
-        result.with_context(|| format!("无法保存设置 {}", path.display()))
+        result.with_context(|| format!("Failed to save settings {}", path.display()))
     }
 }
 

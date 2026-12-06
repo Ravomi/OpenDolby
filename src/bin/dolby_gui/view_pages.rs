@@ -41,7 +41,7 @@ impl DolbyGui {
             .unwrap_or_else(|| {
                 self.target_sink
                     .clone()
-                    .unwrap_or_else(|| "未选择内置扬声器".to_string())
+                    .unwrap_or_else(|| "No built-in speaker selected".to_string())
             })
             .into();
 
@@ -78,11 +78,11 @@ impl DolbyGui {
                             .text_size(px(38.0))
                             .line_height(px(44.0))
                             .font_semibold()
-                            .child("输出设备"),
+                            .child("Output Devices"),
                     )
                     .child(note(
                         format!(
-                            "本机已识别：{} · 自动检测每 2 秒刷新，管理内置扬声器处理目标与系统默认音频路由。",
+                            "Detected: {} · Auto-refreshes every 2 s to manage the built-in speaker target and system default output.",
                             self.hardware_name
                         ),
                         colors,
@@ -100,12 +100,12 @@ impl DolbyGui {
                             .gap_1()
                             .flex_1()
                             .min_w_0()
-                            .child(div().font_semibold().child("自动目标选择"))
+                            .child(div().font_semibold().child("Automatic Target Selection"))
                             .child(note(
                                 if self.auto_target {
-                                    "已开启：自动保留或切换至可用的本机内置扬声器；关闭自动后可手动指定处理目标。"
+                                    "Enabled: automatically keeps or switches to an available built-in speaker. Disable to pick manually."
                                 } else {
-                                    "已关闭：保持当前手动指定的处理目标；请在下方设备列表中手动指定内置扬声器。"
+                                    "Disabled: keeps your manual target. Pick a built-in speaker from the list below."
                                 },
                                 colors,
                             )),
@@ -113,7 +113,7 @@ impl DolbyGui {
                     .child(
                         Switch::new("auto-target")
                             .checked(self.auto_target)
-                            .label("自动选择内置扬声器")
+                            .label("Auto-select built-in speakers")
                             .on_click(cx.listener(|this, enabled: &bool, _, cx| {
                                 this.set_auto_target(*enabled);
                                 cx.notify();
@@ -136,7 +136,7 @@ impl DolbyGui {
                                 h_flex()
                                     .gap_3()
                                     .items_center()
-                                    .child(div().font_semibold().child("当前处理目标"))
+                                    .child(div().font_semibold().child("Processing Target"))
                                     .child(
                                         div()
                                             .text_color(rgb(colors.text))
@@ -147,12 +147,12 @@ impl DolbyGui {
                             .child(note(
                                 if running {
                                     if routed_to_virtual {
-                                        "虚拟输出已启动，系统默认音频正经由 OpenDolby 处理。"
+                                        "Virtual output is active; system audio is routed through OpenDolby."
                                     } else {
-                                        "音效引擎已启动，但系统默认输出尚未切至虚拟设备。"
+                                        "Engine is running, but system default output is not routed to OpenDolby yet."
                                     }
                                 } else {
-                                    "音效引擎未启动；启动后可将系统音频路由至虚拟输出。"
+                                    "Engine is stopped. Enable audio processing to route system audio through OpenDolby."
                                 },
                                 colors,
                             )),
@@ -164,9 +164,9 @@ impl DolbyGui {
                             .child(
                                 Button::new("route-virtual-sink")
                                     .label(if routed_to_virtual {
-                                        "已路由至 OpenDolby"
+                                        "Routed to OpenDolby"
                                     } else {
-                                        "路由到 OpenDolby"
+                                        "Route to OpenDolby"
                                     })
                                     .small()
                                     .primary()
@@ -178,7 +178,7 @@ impl DolbyGui {
                             )
                             .child(
                                 Button::new("refresh-outputs")
-                                    .label("刷新")
+                                    .label("Refresh")
                                     .small()
                                     .outline()
                                     .on_click(cx.listener(|this, _, _, cx| {
@@ -198,7 +198,7 @@ impl DolbyGui {
                     .border_color(rgb(colors.accent))
                     .pl_3()
                     .gap_1()
-                    .child(div().font_semibold().child("设备读取失败"))
+                    .child(div().font_semibold().child("Failed to Read Devices"))
                     .child(note(err.clone(), colors)),
             );
         } else if self.target_sink.is_some() && !target_available {
@@ -210,9 +210,9 @@ impl DolbyGui {
                     .border_color(rgb(colors.accent))
                     .pl_3()
                     .gap_1()
-                    .child(div().font_semibold().child("适配警告"))
+                    .child(div().font_semibold().child("Target Warning"))
                     .child(note(
-                        "当前处理目标不可用或非内置扬声器，已阻止错误应用本机扬声器调音。",
+                        "Current target is unavailable or not a built-in speaker; speaker tuning is blocked.",
                         colors,
                     )),
             );
@@ -222,9 +222,9 @@ impl DolbyGui {
             v_flex()
                 .w_full()
                 .gap_3()
-                .child(div().font_semibold().child("设备列表"))
+                .child(div().font_semibold().child("Devices"))
                 .children(if sorted_outputs.is_empty() {
-                    vec![note("未发现音频输出设备。", colors).into_any_element()]
+                    vec![note("No audio output devices found.", colors).into_any_element()]
                 } else {
                     sorted_outputs
                         .into_iter()
@@ -234,15 +234,15 @@ impl DolbyGui {
                             let is_default =
                                 self.default_sink.as_deref() == Some(dev.name.as_str());
                             let kind_label = match dev.kind {
-                                DeviceKind::InternalSpeaker => "内置扬声器",
-                                DeviceKind::Headphones => "耳机",
+                                DeviceKind::InternalSpeaker => "Built-in Speaker",
+                                DeviceKind::Headphones => "Headphones",
                                 DeviceKind::Hdmi => "HDMI / DisplayPort",
-                                DeviceKind::Bluetooth => "蓝牙",
-                                DeviceKind::Usb => "USB 音频",
-                                DeviceKind::Virtual => "虚拟输出",
-                                DeviceKind::Unknown => "其他输出",
+                                DeviceKind::Bluetooth => "Bluetooth",
+                                DeviceKind::Usb => "USB Audio",
+                                DeviceKind::Virtual => "Virtual Output",
+                                DeviceKind::Unknown => "Other Output",
                             };
-                            let avail_label = if dev.available { "可用" } else { "不可用" };
+                            let avail_label = if dev.available { "Available" } else { "Unavailable" };
 
                             let can_set_target = !self.auto_target
                                 && !running
@@ -280,10 +280,10 @@ impl DolbyGui {
                                                                 .child(dev.description),
                                                         )
                                                         .when(is_target, |s| {
-                                                            s.child(note("· 处理目标", colors))
+                                                            s.child(note("· Target", colors))
                                                         })
                                                         .when(is_default, |s| {
-                                                            s.child(note("· 当前默认", colors))
+                                                            s.child(note("· Default", colors))
                                                         }),
                                                 )
                                                 .child(note(
@@ -300,9 +300,9 @@ impl DolbyGui {
                                                             "target-{idx}"
                                                         )))
                                                         .label(if is_target {
-                                                            "当前目标"
+                                                            "Current Target"
                                                         } else {
-                                                            "设为处理目标"
+                                                            "Set as Target"
                                                         })
                                                         .small()
                                                         .outline()
@@ -322,9 +322,9 @@ impl DolbyGui {
                                                         "direct-{idx}"
                                                     )))
                                                     .label(if is_default {
-                                                        "当前直连"
+                                                        "Direct Active"
                                                     } else {
-                                                        "直连物理设备"
+                                                        "Use Direct Output"
                                                     })
                                                     .small()
                                                     .outline()
@@ -345,7 +345,7 @@ impl DolbyGui {
         );
 
         page.child(note(
-            "仅对内置扬声器使用同机 OEM 调音文件。识别到设备不代表该机型已完成适配验证。",
+            "Only apply an OEM tuning file extracted from this exact machine to its built-in speakers.",
             colors,
         ))
         .into_any_element()
@@ -385,7 +385,7 @@ impl DolbyGui {
                     )
                     .child(note(
                         format!(
-                            "版本 {version} · 原生 Linux 笔记本扬声器调音与 PipeWire 实时处理工具"
+                            "Version {version} · Native Linux laptop speaker tuning & real-time PipeWire DSP"
                         ),
                         colors,
                     )),
@@ -394,20 +394,20 @@ impl DolbyGui {
             .child(
                 v_flex()
                     .gap_3()
-                    .child(div().font_semibold().child("技术与安全说明"))
+                    .child(div().font_semibold().child("Technical & Safety Notes"))
                     .child(
                         v_flex()
                             .gap_2()
                             .child(note(
-                                "• 直接解析本机 OEM 调音 XML，以 48 kHz / 2 ch 实时运行 DSP 处理。",
+                                "• Parses local OEM DAX3 tuning XML and runs real-time 48 kHz / 2 ch DSP.",
                                 colors,
                             ))
                             .child(note(
-                                "• 仅对已确认的内置扬声器应用本机调音，避免误将扬声器校准施加到耳机或外接设备。",
+                                "• Applies speaker tuning only to verified built-in speakers, never headphones or external devices.",
                                 colors,
                             ))
                             .child(note(
-                                "• 退出或目标设备断开时自动恢复系统默认输出，不修改原始硬件调音文件。",
+                                "• Restores the previous default output automatically on stop, quit, or disconnect without modifying source XML files.",
                                 colors,
                             )),
                     ),

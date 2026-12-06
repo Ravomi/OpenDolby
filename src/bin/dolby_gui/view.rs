@@ -20,57 +20,57 @@ pub(super) struct Profile {
 const PROFILES: &[Profile] = &[
     Profile {
         id: "dynamic",
-        title: "动态",
+        title: "Dynamic",
         icon: "sparkles",
-        description: "适合日常聆听的本机调音。",
+        description: "Balanced OEM speaker tuning for everyday listening.",
     },
     Profile {
         id: "game",
-        title: "游戏",
+        title: "Game",
         icon: "gamepad-2",
-        description: "用于游戏内容的声场与对白配置。",
+        description: "Spatial clarity and voice tuning for gaming.",
     },
     Profile {
         id: "movie",
-        title: "电影",
+        title: "Movie",
         icon: "clapperboard",
-        description: "用于电影对白与声效的本机调音。",
+        description: "Enhanced dialog and wide soundstage for cinema.",
     },
     Profile {
         id: "music",
-        title: "音乐",
+        title: "Music",
         icon: "music",
-        description: "用于音乐聆听的本机调音。",
+        description: "Clean OEM acoustic calibration for music playback.",
     },
     Profile {
         id: "voice",
-        title: "人声",
+        title: "Voice",
         icon: "mic",
-        description: "用于播客、会议和语音内容。",
+        description: "Vocal focus for podcasts, calls, and meetings.",
     },
     Profile {
         id: "personalize_user1",
-        title: "自定义 1",
+        title: "Custom 1",
         icon: "sliders-horizontal",
-        description: "从 OEM 基准配置出发，调整聆听偏好。",
+        description: "OEM baseline preset for personalized listening.",
     },
     Profile {
         id: "personalize_user2",
-        title: "自定义 2",
+        title: "Custom 2",
         icon: "sliders-horizontal",
-        description: "独立的 OEM 基准配置，不改写原始 XML。",
+        description: "Independent OEM baseline preset; original XML is never modified.",
     },
     Profile {
         id: "personalize_user3",
-        title: "自定义 3",
+        title: "Custom 3",
         icon: "sliders-horizontal",
-        description: "独立的 OEM 基准配置，不改写原始 XML。",
+        description: "Independent OEM baseline preset; original XML is never modified.",
     },
     Profile {
         id: "off",
-        title: "关闭音效",
+        title: "Off",
         icon: "power",
-        description: "完全直通，不含扬声器校准与保护。请注意音量。",
+        description: "Direct passthrough with no speaker calibration or protection. Watch volume.",
     },
 ];
 pub(super) fn profile(id: &str) -> &'static Profile {
@@ -131,10 +131,10 @@ impl DolbyGui {
                     .child(
                         h_flex().flex_1().h_full().gap_4().items_stretch().children(
                             [
-                                (Page::Sound, "sound", "audio-lines", "音效"),
-                                (Page::Output, "output", "speaker", "输出设备"),
-                                (Page::Settings, "settings", "settings-2", "设置"),
-                                (Page::About, "about", "info", "关于"),
+                                (Page::Sound, "sound", "audio-lines", "Sound"),
+                                (Page::Output, "output", "speaker", "Output"),
+                                (Page::Settings, "settings", "settings-2", "Settings"),
+                                (Page::About, "about", "info", "About"),
                             ]
                             .into_iter()
                             .map(|(page, id, icon_name, label)| {
@@ -201,9 +201,9 @@ impl DolbyGui {
                             .disabled(self.tuning.is_none())
                             .small()
                             .label(if running {
-                                "音效已启用"
+                                "Audio On"
                             } else {
-                                "启用音效"
+                                "Enable Audio"
                             })
                             .on_click(cx.listener(|this, enabled: &bool, _, cx| {
                                 this.toggle_engine(*enabled);
@@ -274,13 +274,13 @@ impl DolbyGui {
             .pt_6()
             .pb_5()
             .overflow_y_scroll()
-            .child(div().px_6().pb_4().child(note("聆听模式", colors)))
+            .child(div().px_6().pb_4().child(note("MODES", colors)))
             .children(PROFILES.iter().enumerate().map(|(index, p)| {
                 let selected = p.id == self.active_profile;
                 v_flex()
                     .flex_shrink_0()
                     .when(index == 5, |s| {
-                        s.child(div().px_6().pt_7().pb_3().child(note("个人配置", colors)))
+                        s.child(div().px_6().pt_7().pb_3().child(note("CUSTOM", colors)))
                     })
                     .when(index == 8, |s| {
                         s.child(div().mx_6().my_5().h(px(1.0)).bg(rgb(colors.line)))
@@ -326,8 +326,8 @@ impl DolbyGui {
                     .pt_8()
                     .px_6()
                     .gap_1()
-                    .child(note("本机 OEM 调音", colors))
-                    .child(note("实验性 DSP", colors).text_color(rgb(colors.violet))),
+                    .child(note("Local OEM Tuning", colors))
+                    .child(note("Experimental DSP", colors).text_color(rgb(colors.violet))),
             )
     }
 
@@ -365,7 +365,7 @@ impl DolbyGui {
                                     .font_semibold()
                                     .child(selected.title),
                             )
-                            .child(note(if off { "直通" } else { "当前预设" }, colors).pb_2()),
+                            .child(note(if off { "Passthrough" } else { "Active Profile" }, colors).pb_2()),
                     )
                     .child(
                         div()
@@ -379,12 +379,12 @@ impl DolbyGui {
                 h_flex()
                     .justify_between()
                     .items_center()
-                    .child(div().font_medium().child("声音调整"))
+                    .child(div().font_medium().child("Sound Controls"))
                     .child(
                         Button::new("reset-controls")
                             .ghost()
                             .small()
-                            .label("恢复基准")
+                            .label("Reset Baseline")
                             .on_click(
                                 cx.listener(|this, _, window, cx| this.reset_controls(window, cx)),
                             ),
@@ -418,12 +418,12 @@ impl DolbyGui {
                                             .child(
                                                 v_flex()
                                                     .gap_1()
-                                                    .child(div().font_medium().child("环绕声场"))
+                                                    .child(div().font_medium().child("Surround Virtualizer"))
                                                     .child(note(
                                                         if surround {
-                                                            "立体声展宽与早期反射"
+                                                            "Band-limited stereo widening"
                                                         } else {
-                                                            "当前预设未启用"
+                                                            "Not enabled in this profile"
                                                         },
                                                         colors,
                                                     )),
@@ -443,7 +443,7 @@ impl DolbyGui {
                             .child(
                                 Slider::new(&self.surround_slider)
                                     .disabled(!surround)
-                                    .accessibility_label("环绕声场强度")
+                                    .accessibility_label("Surround Virtualizer Strength")
                                     .bg(rgb(colors.cyan)),
                             )
                             .child(
@@ -478,12 +478,12 @@ impl DolbyGui {
                                             .child(
                                                 v_flex()
                                                     .gap_1()
-                                                    .child(div().font_medium().child("人声清晰度"))
+                                                    .child(div().font_medium().child("Dialog Enhancer"))
                                                     .child(note(
                                                         if dialog {
-                                                            "对白增强幅度"
+                                                            "Vocal presence boost"
                                                         } else {
-                                                            "当前预设未启用"
+                                                            "Not enabled in this profile"
                                                         },
                                                         colors,
                                                     )),
@@ -503,7 +503,7 @@ impl DolbyGui {
                             .child(
                                 Slider::new(&self.dialog_slider)
                                     .disabled(!dialog)
-                                    .accessibility_label("人声清晰度强度")
+                                    .accessibility_label("Dialog Enhancer Strength")
                                     .bg(rgb(colors.violet)),
                             )
                             .child(
@@ -529,13 +529,13 @@ impl DolbyGui {
                                 h_flex()
                                     .gap_2()
                                     .items_center()
-                                    .child(div().mr_3().font_medium().child("试听对比"))
+                                    .child(div().mr_3().font_medium().child("A/B Audition"))
                                     .child(
                                         Button::new("audition-processed")
                                             .small()
                                             .when(!self.bypass, |b| b.primary())
                                             .when(self.bypass, |b| b.ghost())
-                                            .label("音效")
+                                            .label("Processed")
                                             .disabled(off)
                                             .on_click(cx.listener(|this, _, _, cx| {
                                                 this.toggle_bypass(false);
@@ -547,7 +547,7 @@ impl DolbyGui {
                                             .small()
                                             .when(self.bypass, |b| b.primary())
                                             .when(!self.bypass, |b| b.ghost())
-                                            .label("旁路")
+                                            .label("Bypass")
                                             .disabled(off)
                                             .on_click(cx.listener(|this, _, _, cx| {
                                                 this.toggle_bypass(true);
@@ -560,7 +560,7 @@ impl DolbyGui {
                                     .small()
                                     .checked(self.level_match)
                                     .disabled(off)
-                                    .label("电平匹配")
+                                    .label("Level Match")
                                     .on_click(cx.listener(|this, enabled: &bool, _, cx| {
                                         this.toggle_level_match(*enabled);
                                         cx.notify();
@@ -569,9 +569,9 @@ impl DolbyGui {
                     )
                     .child(note(
                         if off {
-                            "完全直通模式不包含校准、安全限幅或电平匹配。"
+                            "Direct passthrough disables speaker calibration, safety limiter, and level matching."
                         } else {
-                            "20 ms 淡变切换。RMS 电平匹配约需 1–2 秒稳定，不代表感知等响度。"
+                            "20 ms crossfade. Optional RMS level matching settles in ~1–2 s for fair A/B comparison."
                         },
                         colors,
                     )),
@@ -584,15 +584,15 @@ impl DolbyGui {
                         h_flex()
                             .items_center()
                             .justify_between()
-                            .child(note("处理链", colors))
+                            .child(note("DSP Pipeline", colors))
                             .child(
                                 Button::new("pipeline-details")
                                     .ghost()
                                     .small()
                                     .label(if self.show_details {
-                                        "收起 −"
+                                        "Hide −"
                                     } else {
-                                        "展开 +"
+                                        "Show +"
                                     })
                                     .on_click(cx.listener(|this, _, _, cx| {
                                         this.show_details = !this.show_details;
@@ -602,7 +602,7 @@ impl DolbyGui {
                     )
                     .when(self.show_details, |s| s.child(self.render_pipeline(colors)))
                     .child(note(
-                        "调节不改写原始 XML。空间效果为立体声近似，不是 Atmos 解码。",
+                        "Adjustments never modify the source XML. Spatial processing is a stereo approximation, not Atmos decoding.",
                         colors,
                     )),
             )
@@ -618,16 +618,16 @@ impl DolbyGui {
         let stages = profile
             .map(|p| {
                 vec![
-                    ("响度均衡", p.cp.volume_leveler_enable),
-                    ("人声增强", p.cp.dialog_enhancer_enable),
-                    ("静态 IEQ", p.cp.ieq_enable),
+                    ("Volume Leveler", p.cp.volume_leveler_enable),
+                    ("Dialog Enhancer", p.cp.dialog_enhancer_enable),
+                    ("Graphic EQ", p.cp.geq_enable),
                     (
-                        "声场展宽",
+                        "Surround Virtualizer",
                         p.cp.surround_virtualizer_enable || p.cp.surround_decoder_enable,
                     ),
                     ("Audio Optimizer", p.vlldp.audio_optimizer_enable),
                     ("Speaker PEQ", p.vlldp.speaker_peq_enable),
-                    ("多段压缩", p.vlldp.mb_compressor_enable),
+                    ("Multiband Compressor", p.vlldp.mb_compressor_enable),
                 ]
             })
             .unwrap_or_default();
@@ -678,7 +678,7 @@ mod tests {
         }
         assert_eq!(PROFILES.len(), 9);
         assert!(!PROFILES.iter().any(|p| p.id == "voice_onlinecourse"));
-        assert_eq!(profile("music").title, "音乐");
+        assert_eq!(profile("music").title, "Music");
         assert_eq!(profile("missing").id, "dynamic");
     }
 }

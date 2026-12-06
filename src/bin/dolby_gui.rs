@@ -107,12 +107,13 @@ impl DolbyGui {
         };
         palette::apply(preferences.theme, cx);
         let (tuning, status) = match DeviceTuning::from_xml_file(xml) {
-            Ok(t) => (Some(t), "就绪，启动引擎即可使用".into()),
+            Ok(t) => (Some(t), "Ready. Enable audio processing to start.".into()),
             Err(error) => {
                 eprintln!("Failed to load tuning XML {}: {error:#}", xml.display());
                 (
                     None,
-                    "未加载调音文件，请通过 --xml 或 OPENDOLBY_XML 指定本机 XML".into(),
+                    "No tuning file loaded. Pass --xml or set OPENDOLBY_XML to your local XML."
+                        .into(),
                 )
             }
         };
@@ -229,7 +230,7 @@ impl DolbyGui {
             }
             self.refresh_output_devices();
             if let Some(error) = &self.device_error {
-                self.status = format!("无法读取输出设备: {error}").into();
+                self.status = format!("Failed to read audio outputs: {error}").into();
                 return;
             }
             let Some(target) = self.target_sink.clone().filter(|name| {
@@ -240,16 +241,17 @@ impl DolbyGui {
                         && !device.is_virtual
                 })
             }) else {
-                self.status = "未找到可安全使用的内置扬声器，请在输出设备页检查。".into();
+                self.status =
+                    "No safe built-in speaker found. Check the Output page to configure.".into();
                 return;
             };
             let Some(ref tuning) = self.tuning else {
-                self.status = "无法启动: 未加载调音文件".into();
+                self.status = "Cannot start: no tuning file loaded.".into();
                 return;
             };
             let rate = device_info::supported_engine_rate(&self.outputs, Some(target.as_str()));
             let Some(proc) = DolbyProcessor::from_tuning(tuning, &self.active_profile, rate) else {
-                self.status = format!("未找到配置 '{}'", self.active_profile).into();
+                self.status = format!("Profile '{}' not found.", self.active_profile).into();
                 return;
             };
             let original_output = self.default_sink.clone().filter(|name| {
@@ -263,9 +265,9 @@ impl DolbyGui {
                     self.apply_live_controls(&handle);
                     self.restore_sink = original_output.or(Some(target));
                     self.engine = Some(handle);
-                    self.status = "引擎已启动，可在输出设备中选择 OpenDolby".into();
+                    self.status = "Engine running. Select OpenDolby in your audio outputs.".into();
                 }
-                Err(e) => self.status = format!("PipeWire 启动失败: {e}").into(),
+                Err(e) => self.status = format!("PipeWire startup failed: {e}").into(),
             }
         } else {
             let restore_error = self.restore_output_if_ours().err();
@@ -274,8 +276,10 @@ impl DolbyGui {
             }
             self.refresh_output_devices();
             self.status = match restore_error {
-                Some(error) => format!("引擎已停止，恢复输出时出错: {error:#}").into(),
-                None => "引擎已停止，已移除虚拟输出".into(),
+                Some(error) => {
+                    format!("Engine stopped, but failed to restore output: {error:#}").into()
+                }
+                None => "Engine stopped and virtual output removed.".into(),
             };
         }
     }
@@ -288,10 +292,10 @@ impl DolbyGui {
             if let Some(proc) = DolbyProcessor::from_tuning(tuning, profile, self.engine_rate) {
                 handle.set_processor(proc);
                 self.apply_live_controls(handle);
-                self.status = format!("配置已平滑切换 · {}", view::profile(profile).title).into();
+                self.status = format!("Switched profile · {}", view::profile(profile).title).into();
             }
         } else {
-            self.status = "配置已选择，启动引擎后生效".into();
+            self.status = "Profile selected. Start the engine to apply.".into();
         }
     }
 
@@ -301,9 +305,9 @@ impl DolbyGui {
             handle.set_bypass(bypass);
         }
         self.status = if bypass {
-            "旁路试听 · 保留匹配开关和安全限幅".into()
+            "Bypass active · level match and safety limiter remain active".into()
         } else {
-            "音效处理已启用".into()
+            "Audio processing active".into()
         };
     }
 
@@ -314,9 +318,9 @@ impl DolbyGui {
         }
         self.persist_settings();
         self.status = if enabled {
-            "RMS 匹配已开启，请等待约 1–2 秒稳定".into()
+            "RMS level match enabled (settles in ~1–2 s)".into()
         } else {
-            "RMS 匹配已关闭，注意音量变化".into()
+            "RMS level match disabled (watch output volume)".into()
         };
     }
 
@@ -347,12 +351,12 @@ impl DolbyGui {
         self.set_surround_amount(1.0);
         self.set_dialog_amount(1.0);
         self.toggle_bypass(false);
-        self.toggle_level_match(true);
+        self.toggle_level_match(false);
         self.surround_slider
             .update(cx, |slider, cx| slider.set_value(1.0, window, cx));
         self.dialog_slider
             .update(cx, |slider, cx| slider.set_value(1.0, window, cx));
-        self.status = "已恢复配置基准 · 环绕 1.00x / 人声 1.00x".into();
+        self.status = "Controls reset to baseline · Surround 1.00x / Dialog 1.00x".into();
         cx.notify();
     }
 
@@ -374,7 +378,8 @@ impl DolbyGui {
                         engine.stop();
                     }
                     self.status =
-                        "处理已暂停：扬声器已断开或切换了端口，请重新检查输出设备。".into();
+                        "Processing paused: speaker disconnected or port changed. Check Output."
+                            .into();
                 }
                 if self.engine.is_none() {
                     self.target_sink = device_info::resolve_target(
@@ -391,27 +396,28 @@ impl DolbyGui {
 
     fn select_output_target(&mut self, name: &str) {
         if self.auto_target {
-            self.status = "请先关闭自动选择，再手动指定处理目标。".into();
+            self.status = "Disable auto-selection before choosing a manual target.".into();
             return;
         }
         if self.engine.is_some() {
-            self.status = "请先停止音效，再更换处理目标。".into();
+            self.status = "Stop audio processing before changing the target.".into();
             return;
         }
         self.refresh_output_devices();
         if !target_is_safe(&self.outputs, Some(name)) || self.device_error.is_some() {
-            self.status = "此设备不是可用的内置扬声器，不应用本机扬声器调音。".into();
+            self.status =
+                "Selected device is not an available built-in speaker; tuning blocked.".into();
             return;
         }
         self.target_sink = Some(name.to_string());
         self.persist_settings();
-        self.status = "处理目标已更新，请确认调音 XML 属于这台设备。".into();
+        self.status = "Target updated. Ensure the tuning XML matches this hardware.".into();
     }
 
     fn set_output(&mut self, name: &str) {
         self.refresh_output_devices();
         if self.device_error.is_some() {
-            self.status = "无法读取音频设备，暂不更改默认输出。".into();
+            self.status = "Unable to read audio devices; default output unchanged.".into();
             return;
         }
         let valid = if name == VIRTUAL_SINK {
@@ -422,19 +428,19 @@ impl DolbyGui {
                 .any(|device| device.name == name && !device.is_virtual && device.available)
         };
         if !valid {
-            self.status = "目标输出不可用，系统默认输出未更改。".into();
+            self.status = "Target output unavailable; system default unchanged.".into();
             return;
         }
         match audio_devices::set_default_output(name) {
             Ok(()) => {
                 self.default_sink = Some(name.to_string());
                 self.status = if name == VIRTUAL_SINK {
-                    "系统音频已交给 OpenDolby；关闭面板不会停止处理。".into()
+                    "System audio routed to OpenDolby; closing the window keeps it running.".into()
                 } else {
-                    "已切换为设备直连，不经过 OpenDolby。".into()
+                    "Switched to direct hardware output (bypassing OpenDolby).".into()
                 };
             }
-            Err(error) => self.status = format!("输出切换失败: {error:#}").into(),
+            Err(error) => self.status = format!("Failed to switch output: {error:#}").into(),
         }
     }
 
@@ -448,7 +454,11 @@ impl DolbyGui {
             self.restore_sink.as_deref(),
             self.target_sink.as_deref(),
         )
-        .ok_or_else(|| anyhow::anyhow!("原输出和扬声器均不可用，请在系统设置中选择音频输出"))?;
+        .ok_or_else(|| {
+            anyhow::anyhow!(
+                "Original output and speaker are unavailable; select an output in system settings"
+            )
+        })?;
         audio_devices::set_default_output(name)?;
         self.default_sink = Some(name.to_string());
         Ok(())

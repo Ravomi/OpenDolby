@@ -47,7 +47,7 @@ impl DolbyGui {
         self.theme_preference = preference;
         palette::apply(preference, cx);
         self.persist_settings();
-        self.status = format!("外观 · {}", preference.label()).into();
+        self.status = format!("Appearance · {}", preference.label()).into();
         cx.notify();
     }
 
@@ -65,16 +65,16 @@ impl DolbyGui {
         self.refresh_output_devices();
         self.persist_settings();
         self.status = if automatic {
-            "自动识别已开启，仅选择可用的内置扬声器。"
+            "Auto-detection enabled; only available built-in speakers will be selected."
         } else {
-            "已改为手动选择，当前处理目标保持不变。"
+            "Switched to manual selection; current processing target unchanged."
         }
         .into();
     }
 
     fn load_tuning(&mut self, path: PathBuf, cx: &mut Context<Self>) {
         if self.engine.is_some() {
-            self.status = "请先停止音效，再更换或重新加载调音文件。".into();
+            self.status = "Stop audio processing before changing or reloading the tuning file.".into();
             cx.notify();
             return;
         }
@@ -96,7 +96,7 @@ impl DolbyGui {
                 .into_iter()
                 .find(|name| tuning.profiles.contains_key(*name))
                 .map(str::to_owned)
-                .ok_or_else(|| anyhow::anyhow!("文件不包含界面可使用的调音预设"))?
+                .ok_or_else(|| anyhow::anyhow!("File does not contain any supported tuning profiles"))?
             };
             Ok((tuning, profile))
         }) {
@@ -105,11 +105,11 @@ impl DolbyGui {
                 self.active_profile = profile;
                 self.xml_path = path;
                 self.persist_settings();
-                self.status = "本地调音文件已加载，启动音效后生效。".into();
+                self.status = "Local tuning file loaded. Enable audio processing to apply.".into();
             }
             Err(error) => {
-                self.settings_error = Some(format!("调音文件加载失败，原配置未更改：{error:#}"));
-                self.status = "无法加载调音文件，原配置已保留。".into();
+                self.settings_error = Some(format!("Failed to load tuning file; previous config kept: {error:#}"));
+                self.status = "Unable to load tuning file; previous config kept.".into();
             }
         }
         cx.notify();
@@ -123,7 +123,7 @@ impl DolbyGui {
             files: true,
             directories: false,
             multiple: false,
-            prompt: Some("选择这台设备的 OEM 调音 XML".into()),
+            prompt: Some("Select OEM Tuning XML for This Device".into()),
         });
         cx.spawn(async move |this, cx| match picker.await {
             Ok(Ok(Some(paths))) => {
@@ -134,7 +134,7 @@ impl DolbyGui {
             Ok(Ok(None)) => {}
             result => {
                 let _ = this.update(cx, |this, cx| {
-                    this.settings_error = Some(format!("无法打开本地文件选择器：{result:?}"));
+                    this.settings_error = Some(format!("Failed to open file picker: {result:?}"));
                     cx.notify();
                 });
             }
@@ -149,11 +149,11 @@ impl DolbyGui {
             .child(v_flex().gap_2()
                 .child(h_flex().gap_3().items_center()
                     .child(assets::icon("settings-2").size(px(26.0)).text_color(rgb(p.text)))
-                    .child(div().text_size(px(38.0)).line_height(px(48.0)).font_semibold().child("设置")))
-                .child(note("外观、设备选择与本地调音文件。更改会自动保存。", p)))
+                    .child(div().text_size(px(38.0)).line_height(px(48.0)).font_semibold().child("Settings")))
+                .child(note("Appearance, device routing, and local tuning file. Changes are saved automatically.", p)))
             .child(rule(p))
             .child(v_flex().gap_4()
-                .child(div().font_semibold().child("外观"))
+                .child(div().font_semibold().child("Appearance"))
                 .child(div().flex().flex_wrap().gap_3().children([
                     (ThemePreference::Light, "sun"), (ThemePreference::Dark, "moon"),
                     (ThemePreference::System, "monitor"),
@@ -165,43 +165,43 @@ impl DolbyGui {
                         .icon(gpui_kit::component::Icon::default().path(format!("icons/{icon}.svg")))
                         .on_click(cx.listener(move |this, _, _, cx| this.set_theme(preference, cx)))
                 })))
-                .child(note("跟随系统会响应桌面的明暗变化。切换外观不重启音效。", p)))
+                .child(note("System follows your desktop light/dark appearance without restarting audio.", p)))
             .child(rule(p))
             .child(v_flex().gap_3()
-                .child(div().font_semibold().child("设备识别"))
+                .child(div().font_semibold().child("Device Detection"))
                 .child(div().child(self.hardware_name.clone()))
                 .child(Switch::new("settings-auto-target").checked(self.auto_target)
-                    .label("自动选择内置扬声器")
+                    .label("Auto-select built-in speakers")
                     .on_click(cx.listener(|this, enabled: &bool, _, cx| {
                         this.set_auto_target(*enabled); cx.notify();
                     })))
                 .child(h_flex().items_center().justify_between().gap_3()
-                    .child(note("每 2 秒检测设备变化。耳机、蓝牙、USB 与 HDMI 不套用扬声器调音。", p))
-                    .child(Button::new("settings-devices").ghost().small().label("查看设备 →")
+                    .child(note("Polls device changes every 2 s. Headphones, Bluetooth, USB, and HDMI are excluded.", p))
+                    .child(Button::new("settings-devices").ghost().small().label("View Devices →")
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.page = Page::Output; this.refresh_output_devices(); cx.notify();
                         })))))
             .child(rule(p))
             .child(v_flex().gap_3()
                 .child(h_flex().justify_between().items_center().gap_3()
-                    .child(div().font_semibold().child("调音文件"))
-                    .child(note(if self.tuning.is_some() { "已加载" } else { "未加载" }, p)))
+                    .child(div().font_semibold().child("Tuning File"))
+                    .child(note(if self.tuning.is_some() { "Loaded" } else { "Not Loaded" }, p)))
                 .child(div().text_xs().text_color(rgb(p.muted)).id("tuning-path").overflow_x_scroll().child(self.xml_path.display().to_string()))
                 .when_some(self.tuning.as_ref(), |view, tuning| view.child(note(
-                    format!("XML {} · {} 个配置", tuning.xml_version, tuning.profiles.len()), p)))
+                    format!("XML {} · {} profiles", tuning.xml_version, tuning.profiles.len()), p)))
                 .child(h_flex().gap_3()
-                    .child(Button::new("choose-tuning").outline().small().label("选择本机 XML…")
+                    .child(Button::new("choose-tuning").outline().small().label("Choose Local XML…")
                         .disabled(running).on_click(cx.listener(|this, _, _, cx| this.choose_tuning(cx))))
-                    .child(Button::new("reload-tuning").ghost().small().label("重新加载")
+                    .child(Button::new("reload-tuning").ghost().small().label("Reload")
                         .disabled(running).on_click(cx.listener(|this, _, _, cx| {
                             this.load_tuning(this.xml_path.clone(), cx);
                         }))))
-                .child(note(if running { "更换文件前请先停止音效。原始 XML 不会被改写。" }
-                    else { "请只使用这台机器自己的 OEM 调音。文件仅在本地读取，不上传。" }, p)))
+                .child(note(if running { "Stop audio processing before changing the file. The original XML is never modified." }
+                    else { "Use only the OEM tuning XML from this exact machine. Files are read locally and never uploaded." }, p)))
             .when_some(self.settings_error.as_ref(), |view, error| view.child(
                 div().border_l_2().border_color(rgb(p.violet)).pl_3().child(note(error.clone(), p))))
             .child(rule(p))
-            .child(note("关闭面板后音效继续运行。停止音效或退出时，仅在系统仍使用 OpenDolby 输出时恢复原设备。", p))
+            .child(note("Audio processing continues running after closing the window. Stopping or quitting restores the previous output only if OpenDolby is still the default.", p))
             .into_any_element()
     }
 }

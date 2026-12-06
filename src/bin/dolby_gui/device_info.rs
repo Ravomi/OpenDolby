@@ -20,7 +20,7 @@ pub(crate) fn machine_label() -> String {
         (Some(v), Some(p)) => format!("{v} {p}"),
         (Some(v), None) => v,
         (None, Some(p)) => p,
-        (None, None) => "未知设备".to_string(),
+        (None, None) => "Unknown Device".to_string(),
     }
 }
 
