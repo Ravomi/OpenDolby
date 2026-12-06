@@ -4,6 +4,19 @@ use gpui_kit::{svg, AssetSource, Result, SharedString, Svg};
 
 const OPENDOLBY_SVG: &[u8] = include_bytes!("../../../assets/opendolby.svg");
 
+pub const UI_FONT_FAMILY: &str = "IBM Plex Sans";
+pub const MONO_FONT_FAMILY: &str = "IBM Plex Mono";
+
+const BUNDLED_FONTS: &[&[u8]] = &[
+    include_bytes!("../../../assets/fonts/IBMPlexSans.ttf"),
+    include_bytes!("../../../assets/fonts/IBMPlexMono-Regular.ttf"),
+    include_bytes!("../../../assets/fonts/IBMPlexMono-Medium.ttf"),
+];
+
+pub fn bundled_fonts() -> Vec<Cow<'static, [u8]>> {
+    BUNDLED_FONTS.iter().map(|b| Cow::Borrowed(*b)).collect()
+}
+
 const LUCIDE_ICONS: &[(&str, &[u8])] = &[
     (
         "arrow-right",
@@ -141,5 +154,12 @@ mod tests {
         // The upstream fallback reports missing assets as an error, not Ok(None).
         assert!(lookup_embedded("icons/nonexistent-icon.svg").is_none());
         assert!(assets.load("icons/nonexistent-icon.svg").is_err());
+    }
+
+    #[test]
+    fn bundled_fonts_are_non_empty() {
+        let fonts = bundled_fonts();
+        assert_eq!(fonts.len(), 3);
+        assert!(fonts.iter().all(|f| f.len() > 1024));
     }
 }

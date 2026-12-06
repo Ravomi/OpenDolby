@@ -101,6 +101,7 @@ impl DolbyGui {
         };
         v_flex()
             .size_full()
+            .font_family(assets::UI_FONT_FAMILY)
             .bg(rgb(colors.bg))
             .text_color(rgb(colors.text))
             .text_sm()
@@ -257,7 +258,7 @@ impl DolbyGui {
                             .truncate()
                             .child(self.status.clone()),
                     )
-                    .child(note("48 kHz / 2 ch", colors)),
+                    .child(note("48 kHz / 2 ch", colors).font_family(assets::MONO_FONT_FAMILY)),
             )
     }
 
@@ -432,6 +433,7 @@ impl DolbyGui {
                                     .child(
                                         div()
                                             .text_lg()
+                                            .font_family(assets::MONO_FONT_FAMILY)
                                             .text_color(rgb(if surround {
                                                 colors.cyan
                                             } else {
@@ -449,8 +451,8 @@ impl DolbyGui {
                             .child(
                                 h_flex()
                                     .justify_between()
-                                    .child(note("0", colors))
-                                    .child(note("2.0", colors)),
+                                    .child(note("0", colors).font_family(assets::MONO_FONT_FAMILY))
+                                    .child(note("2.0", colors).font_family(assets::MONO_FONT_FAMILY)),
                             ),
                     )
                     .child(
@@ -492,6 +494,7 @@ impl DolbyGui {
                                     .child(
                                         div()
                                             .text_lg()
+                                            .font_family(assets::MONO_FONT_FAMILY)
                                             .text_color(rgb(if dialog {
                                                 colors.violet
                                             } else {
@@ -509,8 +512,8 @@ impl DolbyGui {
                             .child(
                                 h_flex()
                                     .justify_between()
-                                    .child(note("0", colors))
-                                    .child(note("2.0", colors)),
+                                    .child(note("0", colors).font_family(assets::MONO_FONT_FAMILY))
+                                    .child(note("2.0", colors).font_family(assets::MONO_FONT_FAMILY)),
                             ),
                     ),
             )

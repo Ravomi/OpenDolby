@@ -722,6 +722,9 @@ fn main() {
         .with_quit_mode(gpui_kit::QuitMode::Explicit)
         .with_assets(assets::application_assets())
         .run(move |cx| {
+            if let Err(err) = cx.text_system().add_fonts(assets::bundled_fonts()) {
+                eprintln!("Failed to load bundled fonts: {err:#}");
+            }
             gpui_kit::init(cx);
             cx.set_app_identity("dolby-gui", "OpenDolby");
             let gui = cx.new(|cx| DolbyGui::new(&xml, cx));

@@ -186,9 +186,9 @@ impl DolbyGui {
                 .child(h_flex().justify_between().items_center().gap_3()
                     .child(div().font_semibold().child("Tuning File"))
                     .child(note(if self.tuning.is_some() { "Loaded" } else { "Not Loaded" }, p)))
-                .child(div().text_xs().text_color(rgb(p.muted)).id("tuning-path").overflow_x_scroll().child(self.xml_path.display().to_string()))
+                .child(div().text_xs().font_family(assets::MONO_FONT_FAMILY).text_color(rgb(p.muted)).id("tuning-path").overflow_x_scroll().child(self.xml_path.display().to_string()))
                 .when_some(self.tuning.as_ref(), |view, tuning| view.child(note(
-                    format!("XML {} · {} profiles", tuning.xml_version, tuning.profiles.len()), p)))
+                    format!("XML {} · {} profiles", tuning.xml_version, tuning.profiles.len()), p).font_family(assets::MONO_FONT_FAMILY)))
                 .child(h_flex().gap_3()
                     .child(Button::new("choose-tuning").outline().small().label("Choose Local XML…")
                         .disabled(running).on_click(cx.listener(|this, _, _, cx| this.choose_tuning(cx))))

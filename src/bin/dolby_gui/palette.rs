@@ -190,6 +190,8 @@ pub(super) fn apply_with_appearance(
     let ctrl = Palette::control_tokens(is_dark);
 
     Theme::update(cx, |theme| {
+        theme.font_family = super::assets::UI_FONT_FAMILY.into();
+        theme.mono_font_family = super::assets::MONO_FONT_FAMILY.into();
         theme.radius = px(4.0);
         let c = &mut theme.colors;
         c.background = hsla(p.bg);
