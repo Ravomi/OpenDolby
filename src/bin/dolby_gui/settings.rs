@@ -176,7 +176,7 @@ impl DolbyGui {
                         this.set_auto_target(*enabled); cx.notify();
                     })))
                 .child(h_flex().items_center().justify_between().gap_3()
-                    .child(note("Polls device changes every 2 s. Headphones, Bluetooth, USB, and HDMI are excluded.", p))
+                    .child(note("Polls every 2 s. Headphones, Bluetooth, USB, and HDMI are excluded.", p).flex_1().min_w_0())
                     .child(Button::new("settings-devices").ghost().small().label("View Devices →")
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.page = Page::Output; this.refresh_output_devices(); cx.notify();

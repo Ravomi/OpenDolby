@@ -58,6 +58,9 @@ struct GuiArgs {
     /// Do not open a window on launch (used with --start for login autostart / systemd service).
     #[arg(long)]
     background: bool,
+    /// Initial page to display (sound, output, settings, about).
+    #[arg(long)]
+    page: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -528,7 +531,7 @@ fn open_or_activate_window(cx: &mut gpui_kit::App) {
     let bounds = Bounds::centered(None, size(px(1040.0), px(760.0)), cx);
     gpui_kit::open_window(
         WindowOptions {
-            window_min_size: Some(size(px(780.0), px(600.0))),
+            window_min_size: Some(size(px(680.0), px(600.0))),
             window_bounds: Some(WindowBounds::Windowed(bounds)),
             ..Default::default()
         },
@@ -718,6 +721,13 @@ fn main() {
 
     let auto_start = args.start;
     let background = args.background;
+    let initial_page = match args.page.as_deref() {
+        Some("output") => Some(Page::Output),
+        Some("settings") => Some(Page::Settings),
+        Some("about") => Some(Page::About),
+        Some("sound") => Some(Page::Sound),
+        _ => None,
+    };
     gpui_kit::application()
         .with_quit_mode(gpui_kit::QuitMode::Explicit)
         .with_assets(assets::application_assets())
@@ -728,6 +738,12 @@ fn main() {
             gpui_kit::init(cx);
             cx.set_app_identity("dolby-gui", "OpenDolby");
             let gui = cx.new(|cx| DolbyGui::new(&xml, cx));
+            if let Some(page) = initial_page {
+                gui.update(cx, |this, cx| {
+                    this.page = page;
+                    cx.notify();
+                });
+            }
             if auto_start {
                 gui.update(cx, |this, cx| {
                     this.toggle_engine(true);
