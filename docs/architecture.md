@@ -23,7 +23,7 @@ flowchart LR
 | `tuning-vlldp/audio-optimizer-bands` | 20-band `dB * 16` | Log-freq interpolated into FIR |
 | `tuning-vlldp/speaker-peq-filters` | Biquad `type` (1=Peak, 2=LowShelf, 3=HighShelf, 8=LPF, 9=HPF) | Evaluated analytically into FIR |
 | `tuning-cp/audio-optimizer-bands`, `process-optimizer-bands` | 20-band `dB * 16` | Combined into FIR when enabled |
-| `tuning-cp/ieq-bands-set` + `ieq-amount` | 20-band `dB * 16`, amount `0..16` | Weighted into FIR when enabled |
+| `tuning-cp/ieq-bands-set` + `ieq-amount` | 20-band `dB * 16`, amount `0..16` | Parsed for inspection (dynamic target spectrum; not applied as static EQ) |
 | `tuning-vlldp/peak-level`, gains | `dB * 16` | Headroom trim + LV2 `limiter_stereo` |
 | `tuning-vlldp/mb-compressor-tuning` | 4-band threshold/ratio/attack/release | Parsed for inspection (future LV2 MBC) |
 | Proprietary Atmos virtualizer | Closed-source APO (`DolbyDax3Apo.dll`) | Not portable directly; speaker acoustics handled by FIR |

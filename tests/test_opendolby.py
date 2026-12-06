@@ -30,6 +30,16 @@ class TestOpenDolby(unittest.TestCase):
         self.assertTrue(music.vlldp.speaker_peq_enable)
         self.assertGreater(len(music.vlldp.speaker_peq_filters), 0)
         self.assertEqual(len(music.vlldp.mb_compressor_bands), 4)
+        for band in music.vlldp.mb_compressor_bands:
+            self.assertGreaterEqual(band.ratio, 1.0)
+            self.assertLessEqual(band.ratio, 10.0)
+
+    def test_dynamic_profile_does_not_apply_static_ieq_collapse(self) -> None:
+        dev = parse_dax3_xml(XML_PATH)
+        with tempfile.TemporaryDirectory() as tmp:
+            irs_path = Path(tmp) / "opendolby-dynamic.irs"
+            summary = synthesize_profile_irs(dev, "dynamic", irs_path, num_taps=2048)
+            self.assertGreater(summary.headroom_trim_db, -8.0)
 
     def test_synthesize_irs_and_pipewire_conf(self) -> None:
         dev = parse_dax3_xml(XML_PATH)

@@ -94,7 +94,7 @@ impl ControlAtomics {
     fn new() -> Self {
         Self {
             bypass: AtomicBool::new(false),
-            level_match: AtomicBool::new(true),
+            level_match: AtomicBool::new(false),
             surround_amount: AtomicU32::new(1.0_f32.to_bits()),
             dialog_amount: AtomicU32::new(1.0_f32.to_bits()),
         }
@@ -612,12 +612,12 @@ mod tests {
         let ctrl = ControlAtomics::new();
         let snap = ctrl.snapshot();
         assert!(!snap.bypass);
-        assert!(snap.level_match);
+        assert!(!snap.level_match);
         assert!((snap.surround_amount - 1.0).abs() < 1e-6);
         assert!((snap.dialog_amount - 1.0).abs() < 1e-6);
 
         ctrl.bypass.store(true, Ordering::Relaxed);
-        ctrl.level_match.store(false, Ordering::Relaxed);
+        ctrl.level_match.store(true, Ordering::Relaxed);
         ctrl.surround_amount
             .store(0.42_f32.to_bits(), Ordering::Relaxed);
         ctrl.dialog_amount
@@ -625,7 +625,7 @@ mod tests {
 
         let updated = ctrl.snapshot();
         assert!(updated.bypass);
-        assert!(!updated.level_match);
+        assert!(updated.level_match);
         assert!((updated.surround_amount - 0.42).abs() < 1e-6);
         assert!((updated.dialog_amount - 1.35).abs() < 1e-6);
     }

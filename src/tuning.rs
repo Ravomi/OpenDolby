@@ -74,7 +74,7 @@ pub struct PeqFilterSpec {
 pub struct MbBandGroup {
     pub upper_band_idx: usize,
     pub threshold_db: f32,
-    /// Fixed-point ratio parameter from XML (scaled by 16384 in DAX3)
+    /// Fixed-point inverse ratio parameter from XML (Q15: scaled by 32768 in DAX3)
     pub ratio_raw: i32,
     pub attack_ms: f32,
     pub release_ms: f32,

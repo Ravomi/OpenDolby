@@ -24,7 +24,7 @@ impl Default for RuntimeControls {
     fn default() -> Self {
         Self {
             bypass: false,
-            level_match: true,
+            level_match: false,
             surround_amount: 1.0,
             dialog_amount: 1.0,
         }
@@ -74,22 +74,21 @@ impl DolbyProcessor {
         let cp = &profile.cp;
         let vlldp = &profile.vlldp;
 
-        // 1. Fit combined EQ response at band centers. The XML frequencies are
-        // nonuniform, so assigning every filter its target dB overcounts neighbors.
+        // 1. Graphic EQ (CP stage).
+        // Note: XML `ieq-bands-set` is a dynamic target spectrum envelope for proprietary
+        // content-adaptive IEQ (e.g., +13 dB mid, -18 dB treble), NOT a static EQ curve.
+        // Applying it statically muffles highs and bloats mids, so only explicit GEQ is fitted.
         let mut cp_target = vec![0.0; band_freqs.len()];
-        if cp.ieq_enable && cp.ieq_amount > 0.0 {
-            // Static approximation of the proprietary content-adaptive IEQ.
-            let scale = (cp.ieq_amount / 10.0).clamp(0.0, 1.0) * 0.35;
-            for (i, db) in cp_target.iter_mut().enumerate() {
-                *db += cp.ieq_target_db.get(i).copied().unwrap_or(0.0) * scale;
-            }
-        }
         if cp.geq_enable {
             for (i, db) in cp_target.iter_mut().enumerate() {
                 *db += cp.geq_db.get(i).copied().unwrap_or(0.0);
             }
         }
-        let ieq_l = fitted_graphic_eq(fs, band_freqs, &cp_target);
+        let ieq_l = if cp_target.iter().any(|&g| g.abs() > 1e-4) {
+            fitted_graphic_eq(fs, band_freqs, &cp_target)
+        } else {
+            Vec::new()
+        };
         let ieq_r = ieq_l.clone();
 
         // 2. VLLDP Audio Optimizer (20-band speaker calibration per channel)
@@ -116,10 +115,16 @@ impl DolbyProcessor {
                     &mut speaker_peq_r
                 };
                 match spec.filter_type {
+                    1 => target.push(Biquad::peaking(fs, spec.f0, spec.q, spec.gain_db)),
+                    2 => target.push(Biquad::lowshelf(fs, spec.f0, spec.q, spec.gain_db)),
+                    3 => target.push(Biquad::highshelf(fs, spec.f0, spec.q, spec.gain_db)),
+                    8 => target.extend(Biquad::butterworth_lowpass_cascade(
+                        fs, spec.f0, spec.order,
+                    )),
                     9 => target.extend(Biquad::butterworth_highpass_cascade(
                         fs, spec.f0, spec.order,
                     )),
-                    _ => target.push(Biquad::peaking(fs, spec.f0, spec.q, spec.gain_db)),
+                    _ => {}
                 }
             }
         }

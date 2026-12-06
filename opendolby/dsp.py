@@ -108,9 +108,8 @@ def _channel_response_db(
         total_db += _interpolate_bands_db(device.band_freqs, cp.process_optimizer_bands[ch_idx], freqs)
     if cp.graphic_equalizer_enable and cp.graphic_equalizer_bands:
         total_db += _interpolate_bands_db(device.band_freqs, cp.graphic_equalizer_bands, freqs)
-    if cp.ieq_enable and cp.ieq_bands and cp.ieq_amount > 0.0:
-        amount = min(max(cp.ieq_amount, 0.0), 1.0)
-        total_db += amount * _interpolate_bands_db(device.band_freqs, cp.ieq_bands, freqs)
+    # Note: cp.ieq_bands is a dynamic target spectrum envelope for content-adaptive IEQ
+    # (e.g. +13 dB mid, -18 dB treble), not a static EQ curve. Do not add it statically.
 
     if vlldp.audio_optimizer_enable and ch_idx in vlldp.audio_optimizer_bands:
         total_db += _interpolate_bands_db(device.band_freqs, vlldp.audio_optimizer_bands[ch_idx], freqs)
@@ -166,7 +165,10 @@ def synthesize_profile_irs(
     ch_curves_db = [
         _channel_response_db(device, profile, ch, freqs) for ch in range(channels)
     ]
-    peak_gain_db = float(max(np.max(c) for c in ch_curves_db))
+    # Use primary program energy band (150 Hz - 12 kHz) for headroom trim so ultra-high
+    # tweeter compensation (e.g. +6 dB at 19.7 kHz) does not crush midrange loudness.
+    program_mask = (freqs >= 150.0) & (freqs <= 12000.0)
+    peak_gain_db = float(max(np.max(c[program_mask]) for c in ch_curves_db))
     target_ceiling_db = min(-0.5, profile.vlldp.peak_level_db - 0.5)
     headroom_trim_db = min(0.0, target_ceiling_db - peak_gain_db)
 

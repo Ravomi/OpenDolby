@@ -209,11 +209,13 @@ def _parse_vlldp(stage: ET.Element | None, constants: dict[str, list[float]]) ->
             if child.tag.startswith("band_group_"):
                 vals = _parse_csv_floats(child.attrib.get("value", ""))
                 if len(vals) >= 6:
+                    inv_ratio = max(vals[2] / 32768.0, 0.05)
+                    ratio = 1.0 if inv_ratio >= 0.999 else round(1.0 / inv_ratio, 2)
                     mb_bands.append(
                         MbCompressorBand(
                             band_index=int(vals[0]),
                             threshold_db=vals[1] / DB_SCALE,
-                            ratio=vals[2] / 1024.0,
+                            ratio=ratio,
                             attack_ms=vals[3],
                             release_ms=vals[4],
                             makeup_db=vals[5] / DB_SCALE,

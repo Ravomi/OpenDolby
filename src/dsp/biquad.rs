@@ -126,6 +126,77 @@ impl Biquad {
         Self::from_normalized(b0, b1, b2, a0, a1, a2)
     }
 
+    /// 2nd-order All-Pass filter with explicit Q (unity magnitude, phase-matching for LR4 crossovers).
+    pub fn allpass_q(fs: f32, f0: f32, q: f32) -> Self {
+        if f0 <= 0.0 || f0 >= fs * 0.495 {
+            return Self::identity();
+        }
+        let w0 = 2.0 * PI * f0 / fs;
+        let cos_w0 = w0.cos();
+        let alpha = w0.sin() / (2.0 * q.max(0.1));
+
+        let b0 = 1.0 - alpha;
+        let b1 = -2.0 * cos_w0;
+        let b2 = 1.0 + alpha;
+        let a0 = 1.0 + alpha;
+        let a1 = -2.0 * cos_w0;
+        let a2 = 1.0 - alpha;
+        Self::from_normalized(b0, b1, b2, a0, a1, a2)
+    }
+
+    /// Audio EQ Cookbook Low-Shelf filter.
+    pub fn lowshelf(fs: f32, f0: f32, q: f32, gain_db: f32) -> Self {
+        if gain_db.abs() < 1e-4 || f0 <= 0.0 || f0 >= fs * 0.495 {
+            return Self::identity();
+        }
+        let a = 10.0_f32.powf(gain_db / 40.0);
+        let w0 = 2.0 * PI * f0 / fs;
+        let cos_w0 = w0.cos();
+        let alpha = w0.sin() / (2.0 * q.max(0.1));
+        let sq = 2.0 * a.sqrt() * alpha;
+
+        let b0 = a * ((a + 1.0) - (a - 1.0) * cos_w0 + sq);
+        let b1 = 2.0 * a * ((a - 1.0) - (a + 1.0) * cos_w0);
+        let b2 = a * ((a + 1.0) - (a - 1.0) * cos_w0 - sq);
+        let a0 = (a + 1.0) + (a - 1.0) * cos_w0 + sq;
+        let a1 = -2.0 * ((a - 1.0) + (a + 1.0) * cos_w0);
+        let a2 = (a + 1.0) + (a - 1.0) * cos_w0 - sq;
+        Self::from_normalized(b0, b1, b2, a0, a1, a2)
+    }
+
+    /// Audio EQ Cookbook High-Shelf filter.
+    pub fn highshelf(fs: f32, f0: f32, q: f32, gain_db: f32) -> Self {
+        if gain_db.abs() < 1e-4 || f0 <= 0.0 || f0 >= fs * 0.495 {
+            return Self::identity();
+        }
+        let a = 10.0_f32.powf(gain_db / 40.0);
+        let w0 = 2.0 * PI * f0 / fs;
+        let cos_w0 = w0.cos();
+        let alpha = w0.sin() / (2.0 * q.max(0.1));
+        let sq = 2.0 * a.sqrt() * alpha;
+
+        let b0 = a * ((a + 1.0) + (a - 1.0) * cos_w0 + sq);
+        let b1 = -2.0 * a * ((a - 1.0) + (a + 1.0) * cos_w0);
+        let b2 = a * ((a + 1.0) + (a - 1.0) * cos_w0 - sq);
+        let a0 = (a + 1.0) - (a - 1.0) * cos_w0 + sq;
+        let a1 = 2.0 * ((a - 1.0) - (a + 1.0) * cos_w0);
+        let a2 = (a + 1.0) - (a - 1.0) * cos_w0 - sq;
+        Self::from_normalized(b0, b1, b2, a0, a1, a2)
+    }
+
+    /// Butterworth Nth-order Low-Pass cascade.
+    pub fn butterworth_lowpass_cascade(fs: f32, f0: f32, order: u32) -> Vec<Self> {
+        let stages = (order / 2).max(1);
+        let n = (stages * 2) as f32;
+        (0..stages)
+            .map(|k| {
+                let angle = PI * (2 * k + 1) as f32 / (2.0 * n);
+                let q = 1.0 / (2.0 * angle.cos());
+                Self::lowpass_q(fs, f0, q)
+            })
+            .collect()
+    }
+
     /// Butterworth Nth-order High-Pass cascade (e.g., order=8 -> 4 biquad stages).
     pub fn butterworth_highpass_cascade(fs: f32, f0: f32, order: u32) -> Vec<Self> {
         let stages = (order / 2).max(1);

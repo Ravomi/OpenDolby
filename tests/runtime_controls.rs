@@ -30,8 +30,13 @@ fn matched_bypass_and_wet_have_same_rms_but_different_waveforms() {
     let input = signal(192000);
     let mut wet = DolbyProcessor::from_tuning(&t, "test", 48000).unwrap();
     let mut dry = wet.clone();
+    wet.set_controls(RuntimeControls {
+        level_match: true,
+        ..Default::default()
+    });
     dry.set_controls(RuntimeControls {
         bypass: true,
+        level_match: true,
         ..Default::default()
     });
     let mut a = input.clone();
@@ -44,6 +49,17 @@ fn matched_bypass_and_wet_have_same_rms_but_different_waveforms() {
     eprintln!("steady wet / matched dry RMS delta {delta:.4} dB");
     assert!(delta.abs() < 0.2);
     assert!(a.iter().zip(b).any(|(a, b)| (a - b).abs() > 0.001));
+}
+
+#[test]
+fn default_controls_preserve_profile_gain_without_level_matching() {
+    let t = tuning();
+    let input = signal(48000);
+    let mut wet = DolbyProcessor::from_tuning(&t, "test", 48000).unwrap();
+    let mut out = input.clone();
+    wet.process_interleaved(&mut out);
+    let delta = 20.0 * (rms(&out[48000..]) / rms(&input[48000..])).log10();
+    assert!(delta > 4.0, "expected positive profile gain, got {delta:.2} dB");
 }
 
 #[test]

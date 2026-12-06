@@ -46,18 +46,16 @@ impl DialogEnhancer {
     }
 }
 
-/// Speaker Surround Virtualizer: subtle Mid/Side widening + crossfeed early reflection
-/// to widen narrow laptop speaker spacing without phase hollowing.
+/// Speaker Surround Virtualizer: band-limited Mid/Side widening with all-pass Side
+/// decorrelation. Strictly preserves mono/center vocals and bass (zero comb filtering
+/// when L == R).
 #[derive(Debug, Clone)]
 pub struct SurroundVirtualizer {
     enabled: bool,
-    width: f32,
-    cross_gain: f32,
-    delay_l: Vec<f32>,
-    delay_r: Vec<f32>,
-    write_idx: usize,
-    cross_lp_l: Biquad,
-    cross_lp_r: Biquad,
+    width_gain: f32,
+    side_hp: Biquad,
+    side_ap: Biquad,
+    decorr_mix: f32,
     amount: f32,
     target_amount: f32,
     smoothing: f32,
@@ -65,21 +63,18 @@ pub struct SurroundVirtualizer {
 
 impl SurroundVirtualizer {
     pub fn new(fs: f32, enabled: bool, boost_db: f32) -> Self {
-        // 0.45 ms inter-aural / speaker crosstalk reflection delay
-        let delay_samples = ((fs * 0.00045).round() as usize).max(1);
         let boost_norm = (boost_db / 6.0).clamp(0.0, 1.2);
-        let width = 1.0 + 0.28 * boost_norm;
-        let cross_gain = 0.14 * boost_norm;
+        let width_gain = 0.35 * boost_norm;
+        let decorr_mix = 0.25 * boost_norm;
 
         Self {
-            enabled,
-            width,
-            cross_gain,
-            delay_l: vec![0.0; delay_samples],
-            delay_r: vec![0.0; delay_samples],
-            write_idx: 0,
-            cross_lp_l: Biquad::lowpass_q(fs, 3800.0, 0.707),
-            cross_lp_r: Biquad::lowpass_q(fs, 3800.0, 0.707),
+            enabled: enabled && boost_norm > 0.01,
+            width_gain,
+            // Only widen Side content above 250 Hz so bass stays tight and centered.
+            side_hp: Biquad::highpass_q(fs, 250.0, std::f32::consts::FRAC_1_SQRT_2),
+            // Unity-magnitude all-pass decorrelation on Side only (zero impact on center/mono).
+            side_ap: Biquad::allpass_q(fs, 1400.0, 0.707),
+            decorr_mix,
             amount: 1.0,
             target_amount: 1.0,
             smoothing: 1.0 - (-1.0 / (fs * 0.02)).exp(),
@@ -102,21 +97,15 @@ impl SurroundVirtualizer {
         }
 
         let mid = 0.5 * (l + r);
+        let side = 0.5 * (l - r);
         self.amount += self.smoothing * (self.target_amount - self.amount);
-        let side = 0.5 * (l - r) * (1.0 + (self.width - 1.0) * self.amount);
-        let wl = mid + side;
-        let wr = mid - side;
 
-        let delayed_l = self.delay_l[self.write_idx];
-        let delayed_r = self.delay_r[self.write_idx];
-        self.delay_l[self.write_idx] = wl;
-        self.delay_r[self.write_idx] = wr;
-        self.write_idx = (self.write_idx + 1) % self.delay_l.len();
+        let side_hi = self.side_hp.process(side);
+        let side_ap = self.side_ap.process(side_hi);
+        let side_decorr = side_hi + (self.decorr_mix * self.amount).min(0.45) * (side_ap - side_hi);
+        let out_side = side + self.width_gain * self.amount * side_decorr;
 
-        // Inverted phase-delayed crossfeed widens perceived stage on close speakers
-        let out_l = wl - self.amount * self.cross_gain * self.cross_lp_l.process(delayed_r);
-        let out_r = wr - self.amount * self.cross_gain * self.cross_lp_r.process(delayed_l);
-        (out_l, out_r)
+        (mid + out_side, mid - out_side)
     }
 }
 
@@ -161,5 +150,19 @@ mod tests {
             }
         }
         assert!(error > 1.0);
+    }
+    #[test]
+    fn surround_preserves_mono_center_without_comb_filtering() {
+        let mut surround = SurroundVirtualizer::new(48000.0, true, 6.0);
+        surround.set_amount(2.0);
+        for freq in [120.0_f32, 500.0, 1111.0, 2222.0, 5000.0] {
+            let mut max_err = 0.0_f32;
+            for n in 0..4800 {
+                let x = 0.2 * (2.0 * std::f32::consts::PI * freq * n as f32 / 48000.0).sin();
+                let (l, r) = surround.process_stereo(x, x);
+                max_err = max_err.max((l - x).abs()).max((r - x).abs());
+            }
+            assert!(max_err < 1e-6, "mono comb error at {freq} Hz: {max_err}");
+        }
     }
 }
